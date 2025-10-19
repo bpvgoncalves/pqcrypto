@@ -84,9 +84,9 @@ test_that("Write ML-DSA key-pair", {
   expect_error(write_key(key, "not_a_path"))
 })
 
-test_that("Write Sphincs+ key-pair", {
+test_that("Write SLH-DSA key-pair", {
 
-  key <- keygen_sphincs()
+  key <- keygen_slh_dsa()
   path <- tempdir()
 
   write_key(key, path)

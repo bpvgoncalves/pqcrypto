@@ -56,9 +56,9 @@ test_that("Read ML-DSA key-pair", {
 
 })
 
-test_that("Read Sphincs+ key-pair", {
+test_that("Read SLH-DSA key-pair", {
 
-  key <- keygen_sphincs()
+  key <- keygen_slh_dsa()
   path <- tempdir()
 
   write_key(key, path)

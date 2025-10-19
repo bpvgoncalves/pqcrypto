@@ -1,5 +1,5 @@
 test_that("Sphincs+ keys generation (shake, 128, small)", {
-
+  withr::local_options(lifecycle_verbosity = "quiet")
   k <- keygen_sphincs(category = 128, type = "small")
   expect_s3_class(k, "pqcrypto_keypair")
   expect_s3_class(k$private, "pqcrypto_private_key")
@@ -11,7 +11,7 @@ test_that("Sphincs+ keys generation (shake, 128, small)", {
 })
 
 test_that("Sphincs+ keys generation (shake, 128, fast)", {
-
+  withr::local_options(lifecycle_verbosity = "quiet")
   k <- keygen_sphincs(category = 128, type = "fast")
   expect_s3_class(k, "pqcrypto_keypair")
   expect_s3_class(k$private, "pqcrypto_private_key")
@@ -23,7 +23,7 @@ test_that("Sphincs+ keys generation (shake, 128, fast)", {
 })
 
 test_that("Sphincs+ keys generation (shake, 192, small)", {
-
+  withr::local_options(lifecycle_verbosity = "quiet")
   k <- keygen_sphincs(category = 192, type = "small")
   expect_s3_class(k, "pqcrypto_keypair")
   expect_s3_class(k$private, "pqcrypto_private_key")
@@ -35,7 +35,7 @@ test_that("Sphincs+ keys generation (shake, 192, small)", {
 })
 
 test_that("Sphincs+ keys generation (shake, 192, fast)", {
-
+  withr::local_options(lifecycle_verbosity = "quiet")
   k <- keygen_sphincs(category = 192, type = "fast")
   expect_s3_class(k, "pqcrypto_keypair")
   expect_s3_class(k$private, "pqcrypto_private_key")
@@ -47,7 +47,7 @@ test_that("Sphincs+ keys generation (shake, 192, fast)", {
 })
 
 test_that("Sphincs+ keys generation (default, default, default)", {
-
+  withr::local_options(lifecycle_verbosity = "quiet")
   k <- keygen_sphincs()
   expect_s3_class(k, "pqcrypto_keypair")
   expect_s3_class(k$private, "pqcrypto_private_key")

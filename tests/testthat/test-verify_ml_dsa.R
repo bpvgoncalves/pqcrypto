@@ -84,7 +84,7 @@ test_that("Digital signatures verification fails with bad parameters", {
   key <- keygen_ml_kem()
   expect_error(verify_ml_dsa(important_message, signature, key$public)) # bad key algorithm
 
-  key <- keygen_sphincs()
+  key <- keygen_slh_dsa()
   expect_error(verify_ml_dsa(important_message, signature, key$public)) # bad key algorithm
 
   key <- keygen_ml_dsa()
