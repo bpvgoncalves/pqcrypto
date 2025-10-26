@@ -39,8 +39,17 @@ write_key <- function(key, path = tempdir(), password = NULL) {
   }
 
   private_enc <- function(k, password) {
-    enc <- openssl::aes_cbc_encrypt(as.der(k), key_from_pass(as.character(password)))
-    class(enc) <- "pqcrypto_encrypted_private_key"
+
+    derived_key <- key_from_pass(as.character(password))
+    enc <- openssl::aes_gcm_encrypt(as.der(k), derived_key$masterkey)
+    enc <- structure(c(enc),
+                     aes_iv = attr(enc, "iv"),
+                     aes_algo = "2.16.840.1.101.3.4.1.46",
+                     kdf_salt = derived_key$parameters$salt,
+                     kdf_size = derived_key$parameters$len,
+                     kdf_iter = derived_key$parameters$iter,
+                     kdf_algo = derived_key$parameters$prf,
+                     class = "pqcrypto_encrypted_private_key")
 
     paste0("-----BEGIN ENCRYPTED PRIVATE KEY-----\n",
            openssl::base64_encode(as.der(enc), TRUE),
