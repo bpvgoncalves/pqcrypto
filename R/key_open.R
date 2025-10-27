@@ -40,7 +40,15 @@ open_key <- function(file_name, password = NULL) {
       class(enc_key) <- "pqcrypto_der_encrypted_private_key"
 
       enc_data <- as_key(enc_key)
-      raw_key <- openssl::aes_cbc_decrypt(enc_data, key_from_pass(as.character(password)))
+
+      aes_data <- structure(c(enc_data),
+                            iv = attr(enc_data, "aes_iv"))
+      aes_key <- key_from_pass(as.character(password),
+                               attr(enc_data, "kdf_salt"),
+                               attr(enc_data, "kdf_size"),
+                               attr(enc_data, "kdf_iter"),
+                               attr(enc_data, "kdf_algo"))
+      raw_key <- openssl::aes_gcm_decrypt(aes_data, aes_key$masterkey)
       class(raw_key) <- "pqcrypto_der_private_key"
 
     } else {

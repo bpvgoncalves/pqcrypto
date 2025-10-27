@@ -9,10 +9,15 @@ as_key.pqcrypto_der_encrypted_private_key <- function(object, ...) {
 
   struct <- PKI::ASN1.decode(object)
 
-  encryption_algoritm <- as.character(PKI::as.oid(struct[[1]][[1]]))
-  aes_iv <- struct[[1]][[2]]
-  ciphertext <- struct[[2]]
-  attr(ciphertext, "iv") <- aes_iv
+  ciphertext <- c(struct[[2]])
+
+  attr(ciphertext, "aes_iv") <- c(struct[[1]][[2]][[2]][[2]][[1]])
+  attr(ciphertext, "aes_algo") <- as.character(PKI::as.oid(struct[[1]][[2]][[2]][[1]]))
+  attr(ciphertext, "kdf_salt") <- c(struct[[1]][[2]][[1]][[2]][[1]])
+  attr(ciphertext, "kdf_size") <- BIGNUM_to_int(struct[[1]][[2]][[1]][[2]][[3]])
+  attr(ciphertext, "kdf_iter") <- BIGNUM_to_int(struct[[1]][[2]][[1]][[2]][[2]])
+  attr(ciphertext, "kdf_algo") <- as.character(PKI::as.oid(struct[[1]][[2]][[1]][[2]][[4]][[1]]))
+  attr(ciphertext, "class") <- "pqcrypto_encrypted_private_key"
 
   invisible(ciphertext)
 }

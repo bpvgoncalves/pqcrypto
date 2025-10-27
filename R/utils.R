@@ -196,3 +196,13 @@ as.tsp_tsq <- function(data) {
 
   invisible(tsr)
 }
+
+BIGNUM_to_int <- function(x) {
+
+  if (!is.raw(x)) pq_stop("A raw vector is expected.")
+  if (length(x) > 4) pq_stop("BIGNUM too big to fit into an R integer.")
+
+  x <- as.integer(x)
+  if (length(x) < 4) x <- c(rep(0, 4 - length(x)), x)
+  sum(x * c(256^3, 256^2, 256, 1))
+}
