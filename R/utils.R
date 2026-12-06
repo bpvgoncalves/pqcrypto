@@ -25,9 +25,9 @@ key_from_pass <- function(x,
                           s = openssl::rand_bytes(16),
                           len = 32,
                           iter = 50000,
-                          algo = "HMAC_SHA2_512" ) {
+                          algo = "HMAC_SHA512" ) {
 
-  pbkdf2::PBKDF2(x, s, len, iter, algo)
+  rkdf::rkdf_kdf_pbkdf2(x, s, len, iter, algo)
 }
 
 get_timestamp <- function() {
