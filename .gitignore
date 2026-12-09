@@ -9,3 +9,4 @@ build/
 *.dll
 inst/doc
 TODO.md
+.positai

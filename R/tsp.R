@@ -3,7 +3,7 @@ get_timestamp_secure <- function(tsq) {
 
   if (requireNamespace("httr2", quietly = TRUE)) {
     dertsq <- as.der(tsq)
-    req <- httr2::request("https://freetsa.org/tsr")
+    req <- httr2::request("https://timestamp.sectigo.com/qualified")
     req <- httr2::req_method(req, "POST")
     req <- httr2::req_body_raw(req, dertsq, "application/timestamp-query")
 

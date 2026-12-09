@@ -84,10 +84,74 @@ as.der.pqcrypto_private_key <- function(object, ...) {
 #' @keywords internal
 as.der.pqcrypto_encrypted_private_key <- function(object, ...) {
 
-  algorithm <- PKI::ASN1.encode(PKI::as.oid("2.16.840.1.101.3.4.1.42"))
-  parameters <- PKI::ASN1.encode(PKI::ASN1.item(attr(object, "iv"), 4L))
-  encryption_algorithm <- PKI::ASN1.encode(PKI::ASN1.item(c(algorithm, parameters), 48L))
+  # rsadsi OBJECT IDENTIFIER ::= {iso(1) member-body(2) us(840) 113549}
+  # pkcs OBJECT IDENTIFIER   ::= {rsadsi 1}
+  # pkcs-5 OBJECT IDENTIFIER ::= {pkcs 5}
+  # id-PBES2 OBJECT IDENTIFIER ::= {pkcs-5 13}
+  pbes2 <- PKI::ASN1.encode(PKI::as.oid("1.2.840.113549.1.5.13"))
 
+  # The parameters field associated with this OID in an
+  # AlgorithmIdentifier shall have type PBES2-params:
+  #
+  #   PBES2-params ::= SEQUENCE {
+  #     keyDerivationFunc AlgorithmIdentifier {{PBES2-KDFs}},
+  #     encryptionScheme AlgorithmIdentifier {{PBES2-Encs}} }
+
+
+  # id-PBKDF2 OBJECT IDENTIFIER ::= {pkcs-5 12}
+  #
+  # The parameters field associated with this OID in an
+  # AlgorithmIdentifier shall have type PBKDF2-params:
+  #
+  #   PBKDF2-params ::= SEQUENCE {
+  #     salt CHOICE {
+  #       specified OCTET STRING,
+  #       otherSource AlgorithmIdentifier {{PBKDF2-SaltSources}}
+  #     },
+  #     iterationCount INTEGER (1..MAX),
+  #     keyLength INTEGER (1..MAX) OPTIONAL,
+  #     prf AlgorithmIdentifier {{PBKDF2-PRFs}} DEFAULT algid-hmacWithSHA1 }
+  pbes2_pbkdf2 <- PKI::ASN1.encode(PKI::as.oid("1.2.840.113549.1.5.12"))
+
+  pbes2_pbkdf2_salt <- PKI::ASN1.encode(PKI::ASN1.item(attr(object, "kdf_salt"), 4L))
+  iter <- PKI::as.BIGNUMint(as.integer(attr(object, "kdf_iter")))
+  pbes2_pbkdf2_iter <- PKI::ASN1.encode(PKI::ASN1.item(iter, 2L))
+  pbes2_pbkdf2_size <- PKI::ASN1.encode(PKI::ASN1.item(attr(object, "kdf_size"), 2L))
+  pbes2_pbkdf2_algo <- PKI::ASN1.encode(PKI::as.oid(attr(object, "kdf_algo")))
+  pbes2_pbkdf2_algo <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_pbkdf2_algo, as.der(NULL)), 48L))
+  pbes2_pbkdf2_params <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_pbkdf2_salt,
+                                                           pbes2_pbkdf2_iter,
+                                                           pbes2_pbkdf2_size,
+                                                           pbes2_pbkdf2_algo), 48L))
+
+  keyDerivationFunc <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_pbkdf2, pbes2_pbkdf2_params), 48L))
+
+  # PBES2-Encs ALGORITHM-IDENTIFIER ::= { ... }
+  #
+  # aes OBJECT IDENTIFIER ::= { joint-iso-itu-t(2) country(16) us(840)
+  #   organization(1) gov(101) csor(3) nistAlgorithm(4) 1 }
+  # id-aes128-GCM OBJECT IDENTIFIER ::= { aes 6 }
+  # id-aes192-GCM OBJECT IDENTIFIER ::= { aes 26 }
+  # id-aes256-GCM OBJECT IDENTIFIER ::= { aes 46 }
+  #
+  # With all three AES-GCM algorithm identifiers, the AlgorithmIdentifier
+  # parameters field MUST be present, and the parameters field must
+  # contain a GCMParameter:
+  #   GCMParameters ::= SEQUENCE {
+  #     aes-nonce        OCTET STRING, -- recommended size is 12 octets
+  #     aes-ICVlen       INTEGER (12 | 13 | 14 | 15 | 16) DEFAULT 12 }
+  pbes2_encs <- PKI::ASN1.encode(PKI::as.oid(attr(object, "aes_algo")))
+
+  iv_len <- as.integer(length(attr(object, "aes_iv")))
+  pbes2_encs_iv <- PKI::ASN1.encode(PKI::ASN1.item(attr(object, "aes_iv"), 4L))
+  pbes2_encs_ivlen <- PKI::ASN1.encode(PKI::ASN1.item(iv_len, 2L))
+  pbes2_encs_params <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_encs_iv, pbes2_encs_ivlen), 48L))
+
+  encryptionScheme <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_encs, pbes2_encs_params), 48L))
+
+  pbes2_params <- PKI::ASN1.encode(PKI::ASN1.item(c(keyDerivationFunc, encryptionScheme), 48L))
+
+  encryption_algorithm <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2, pbes2_params), 48L))
   encrypted_data <- PKI::ASN1.encode(PKI::ASN1.item(object, 4L))
 
   encrypted_private_key_info <- PKI::ASN1.encode(PKI::ASN1.item(c(encryption_algorithm,

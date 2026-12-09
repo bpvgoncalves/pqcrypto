@@ -21,14 +21,13 @@ pq_msg <- function(m) {
   invisible(m)
 }
 
-key_from_pass <- function(x) {
-  s <- as.raw(c(45, 154, 142, 227, 66, 149, 110, 187, 218, 36, 193, 244, 104, 167, 226, 3,
-                163, 47, 127, 138, 220, 134, 248, 202, 192, 76, 237, 95, 79, 224, 44, 214))
-  p <- charToRaw(x)
-  for (i in 1:10000) {
-    p <- openssl::sha3(p, 512, s)
-  }
-  openssl::sha3(p, 256)
+key_from_pass <- function(x,
+                          s = openssl::rand_bytes(16),
+                          len = 32,
+                          iter = 50000,
+                          algo = "HMAC_SHA512" ) {
+
+  rkdf::rkdf_kdf_pbkdf2(x, s, len, iter, algo)
 }
 
 get_timestamp <- function() {
@@ -196,4 +195,14 @@ as.tsp_tsq <- function(data) {
   class(tsr) <- "pqcrypto_tsp_tsq"
 
   invisible(tsr)
+}
+
+BIGNUM_to_int <- function(x) {
+
+  if (!is.raw(x)) pq_stop("A raw vector is expected.")
+  if (length(x) > 4) pq_stop("BIGNUM too big to fit into an R integer.")
+
+  x <- as.integer(x)
+  if (length(x) < 4) x <- c(rep(0, 4 - length(x)), x)
+  sum(x * c(256^3, 256^2, 256, 1))
 }
