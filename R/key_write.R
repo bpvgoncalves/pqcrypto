@@ -42,7 +42,7 @@ write_key <- function(key, path = tempdir(), password = NULL) {
 
     derived_key <- key_from_pass(as.character(password))
     enc <- openssl::aes_gcm_encrypt(as.der(k), derived_key$masterkey)
-    enc <- structure(c(enc),
+    enc <- structure(c(enc, attr(enc, "tag")),
                      aes_iv = attr(enc, "iv"),
                      aes_algo = "2.16.840.1.101.3.4.1.46",
                      kdf_salt = derived_key$parameters$salt,
