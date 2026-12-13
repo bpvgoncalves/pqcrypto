@@ -8,7 +8,8 @@ test_that("ML-KEM-512 decapsulation works", {
   expect_identical(ss1$shared_secret, ss2)
 
   # bad key
-  expect_error(decapsulate_ml_kem(ss$encapsulation, key$public))
+  expect_error(decapsulate_ml_kem(ss1$encapsulation, key$public),
+               "'private_key' parameter does not have the expected class", fixed = TRUE)
 
   # encapsulation gets changed
   transmission_error <- as.raw(runif(768, 0, 256))
@@ -31,7 +32,8 @@ test_that("ML-KEM-768 decapsulation works", {
   expect_identical(ss1$shared_secret, ss2)
 
   # bad key
-  expect_error(decapsulate_ml_kem(ss$encapsulation, key$public))
+  expect_error(decapsulate_ml_kem(ss1$encapsulation, key$public),
+               "'private_key' parameter does not have the expected class", fixed = TRUE)
 
   transmission_error <- as.raw(runif(1088, 0, 256))
   class(transmission_error) <- "pqcrypto_encapsulation"
@@ -52,7 +54,8 @@ test_that("ML-KEM-1024 decapsulation works", {
   expect_identical(ss1$shared_secret, ss2)
 
   # bad key
-  expect_error(decapsulate_ml_kem(ss$encapsulation, key$public))
+  expect_error(decapsulate_ml_kem(ss1$encapsulation, key$public),
+               "'private_key' parameter does not have the expected class", fixed = TRUE)
 
   transmission_error <- as.raw(runif(1568, 0, 256))
   class(transmission_error) <- "pqcrypto_encapsulation"
@@ -82,8 +85,9 @@ test_that("ML-KEM-x decapsulation fails on wrong parameter", {
 
   # undefined algorithm, on the right 'family'
   manipulated_key <- key
-  attr(manipulated_key$private, "algorithm") <- "1.3.6.1.4.1.54392.5.1859.1.1.99"
-  expect_error(decapsulate_ml_kem(ss$encapsulation, manipulated_key$private))
+  attr(manipulated_key$private, "algorithm") <- "2.16.840.1.101.3.4.4.10"
+  expect_error(decapsulate_ml_kem(ss$encapsulation, manipulated_key$private),
+               "private key has invalid parameters|Wrong private key algorithm")
 
   # Bad encapsulation
   bad_encapsulation <- as.integer(runif(768, 0, 256))   # wrong type, right size

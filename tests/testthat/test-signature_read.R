@@ -1,4 +1,5 @@
 test_that("Signature Writing works: ML-DSA", {
+  local_granted_timestamp()
 
   key <- keygen_ml_dsa(2)
   important_message <- "Hello world!!"
@@ -13,6 +14,7 @@ test_that("Signature Writing works: ML-DSA", {
 })
 
 test_that("Signature Writing works: SLH-DSA", {
+  local_granted_timestamp()
 
   key <- keygen_slh_dsa()
   important_message <- "Hello world!!"

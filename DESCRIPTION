@@ -16,7 +16,7 @@ Imports:
     PKI
 Suggests: 
     httptest2,
-    httr2,
+    httr2 (>= 1.0.0),
     knitr,
     rmarkdown,
     testthat (>= 3.2.0),
