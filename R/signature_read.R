@@ -67,11 +67,19 @@ read_signature <- function(file_name = NULL) {
 
   sinfo$signature <- c(sig_infos[[6]])
 
-  ua <- PKI::ASN1.decode(PKI::ASN1.decode(sig_infos[[7]]))
-  sinfo$unsigned_attrs <- list(list(as.character(PKI::as.oid(ua[[1]])),
-                                    structure(c(ua[[2]]),
-                                              class = "pqcrypto_tsp_tsr")))
-  class(sinfo$unsigned_attrs) <- "pqcrypto_cms_unsigned_attrs"
+  if (length(sig_infos) >= 7L) {
+    unsigned_attrs <- sig_infos[[7L]]
+    # write_signature() encodes absent unsigned attributes as ASN.1 NULL.
+    is_der_null <- identical(attr(unsigned_attrs, "type"), 5L) &&
+      length(unsigned_attrs) == 0L
+    if (!is_der_null) {
+      ua <- PKI::ASN1.decode(PKI::ASN1.decode(unsigned_attrs))
+      sinfo$unsigned_attrs <- list(list(as.character(PKI::as.oid(ua[[1]])),
+                                        structure(c(ua[[2]]),
+                                                  class = "pqcrypto_tsp_tsr")))
+      class(sinfo$unsigned_attrs) <- "pqcrypto_cms_unsigned_attrs"
+    }
+  }
   class(sinfo) <- "pqcrypto_cms_signature_info"
 
   sig$signer_infos <- sinfo
