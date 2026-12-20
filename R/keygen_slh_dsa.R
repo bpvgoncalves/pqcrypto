@@ -1,12 +1,21 @@
 
-#' Key-Pair Generation - Sphincs+
+#' Key-Pair Generation - SLH-DSA (FIPS 2025)
+#'
+#' @description
+#' On 13/Aug/2024 NIST published the final version of the Stateless-Hash-Based
+#' Digital Signature Standard (SLH-DSA), based on Sphincs+ submission.
+#' This function generates a keypair to be used by the proposed Digital
+#' Signature Algorithm.
 #'
 #' @param hash_type  Type of hash to use. Accepts 'shake' (default) or 'sha2'.
-#' @param category   Security category: 128 (claimed security category 1), 192 (default, claimed
-#'    security category 2) and 256 (claimed security category 3).
-#'    For more details regarding security categories please refer to the vignette.
-#' @param type       Type of signature to produce: 'fast' (but having a larger size) or 'small'
-#'    (but being slower to compute).
+#' @param category   Security category: 128 (claimed security category 1), 192
+#'    (default, claimed security category 2) and 256 (claimed security category
+#'    3). For more details regarding security categories please refer to the
+#'    vignette.
+#' @param type       Type of signature to produce: 'fast' (but having a larger
+#'    size) or 'small' (but being slower to compute).
+#'
+#' @seealso https://csrc.nist.gov/pubs/fips/205/final
 #'
 #' @return A `pqcrypto_keypair` object.
 #'
@@ -14,16 +23,16 @@
 #'
 #' @examples
 #' # Generate key with default parameters
-#' key1 <- keygen_sphincs()
+#' key1 <- keygen_slh_dsa()
 #' key1$algorithm
 #' key1$param$hash
 #'
 #' # Generate key with custom parameters
-#' key2 <- keygen_sphincs("sha2", 128, "small")
+#' key2 <- keygen_slh_dsa("sha2", 128, "small")
 #' key2$algorithm
 #' key2$param$hash
 #'
-keygen_sphincs <- function(hash_type = "shake", category = 192, type = "fast") {
+keygen_slh_dsa <- function(hash_type = "shake", category = 192, type = "fast") {
 
   if (!(hash_type %in% c("shake", "sha2"))) {
     pq_stop(c(x = "Wrong 'hash_type' choosen.",
@@ -44,52 +53,52 @@ keygen_sphincs <- function(hash_type = "shake", category = 192, type = "fast") {
     if (category == 128) {
       if (type == "fast") {
         key <- cpp_keygen_sphincsshake128f()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.4"
+        algo <- "2.16.840.1.101.3.4.3.27"
       } else {
         key <- cpp_keygen_sphincsshake128s()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.2"
+        algo <- "2.16.840.1.101.3.4.3.26"
       }
     } else if (category == 192) {
       if (type == "fast") {
         key <- cpp_keygen_sphincsshake192f()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.8"
+        algo <- "2.16.840.1.101.3.4.3.29"
       } else {
         key <- cpp_keygen_sphincsshake192s()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.6"
+        algo <- "2.16.840.1.101.3.4.3.28"
       }
     } else {
       if (type == "fast") {
         key <- cpp_keygen_sphincsshake256f()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.12"
+        algo <- "2.16.840.1.101.3.4.3.31"
       } else {
         key <- cpp_keygen_sphincsshake256s()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.10"
+        algo <- "2.16.840.1.101.3.4.3.30"
       }
     }
   } else {
     if (category == 128) {
       if (type == "fast") {
         key <- cpp_keygen_sphincssha128f()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.3"
+        algo <- "2.16.840.1.101.3.4.3.21"
       } else {
         key <- cpp_keygen_sphincssha128s()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.1"
+        algo <- "2.16.840.1.101.3.4.3.20"
       }
     } else if (category == 192) {
       if (type == "fast") {
         key <- cpp_keygen_sphincssha192f()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.7"
+        algo <- "2.16.840.1.101.3.4.3.23"
       } else {
         key <- cpp_keygen_sphincssha192s()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.5"
+        algo <- "2.16.840.1.101.3.4.3.22"
       }
     } else {
       if (type == "fast") {
         key <- cpp_keygen_sphincssha256f()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.11"
+        algo <- "2.16.840.1.101.3.4.3.25"
       } else {
         key <- cpp_keygen_sphincssha256s()
-        algo <- "1.3.6.1.4.1.54392.5.1859.1.3.9"
+        algo <- "2.16.840.1.101.3.4.3.24"
       }
     }
   }
@@ -109,4 +118,34 @@ keygen_sphincs <- function(hash_type = "shake", category = 192, type = "fast") {
 
   rm(key)
   return(keypair)
+}
+
+
+#' Key-Pair Generation - Sphincs+
+#'
+#' `r lifecycle::badge("deprecated")`
+#'
+#' @param hash_type  Type of hash to use. Accepts 'shake' (default) or 'sha2'.
+#' @param category   Security category: 128 (claimed security category 1), 192 (default, claimed
+#'    security category 2) and 256 (claimed security category 3).
+#'    For more details regarding security categories please refer to the vignette.
+#' @param type       Type of signature to produce: 'fast' (but having a larger size) or 'small'
+#'    (but being slower to compute).
+#'
+#' @return A `pqcrypto_keypair` object.
+#'
+#' @export
+#'
+#' @examples
+#' # Generate key with default parameters
+#' key <- keygen_sphincs()
+#' # ->
+#' key <- keygen_slh_dsa()
+#' print(key)
+#'
+keygen_sphincs <- function(hash_type = "shake", category = 192, type = "fast") {
+  lifecycle::deprecate_soft("0.4.0", "keygen_sphincs()", "keygen_slh_dsa()")
+
+  keygen_slh_dsa(hash_type, category, type)
+
 }

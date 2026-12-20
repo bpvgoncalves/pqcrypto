@@ -1,0 +1,172 @@
+---
+title: "Migrating ML-KEM and ML-DSA to openssl"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Migrating ML-KEM and ML-DSA to openssl}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_pqc <- utils::packageVersion("openssl") >= "3.0.0" &&
+  isTRUE(openssl::openssl_config()$mlkem) &&
+  isTRUE(openssl::openssl_config()$mldsa)
+knitr::opts_chunk$set(eval = has_pqc)
+```
+
+This guide compares `pqcrypto` with the R package `openssl` for ML-KEM key
+encapsulation and ML-DSA signatures. It describes new workflows, not a way to
+automatically convert existing keys or files. SLH-DSA is outside its scope.
+
+The examples using `openssl` require R package **openssl 3.0.0 or newer** and
+an OpenSSL library with ML-KEM and ML-DSA support (OpenSSL 3.5 or newer). Check
+the library actually used by R:
+
+```{r capabilities, eval=TRUE}
+packageVersion("openssl")
+if (utils::packageVersion("openssl") >= "3.0.0") {
+  openssl::openssl_config()[c("version", "mlkem", "mldsa")]
+}
+```
+
+The remaining examples are evaluated when both algorithms are available. If
+either flag is `FALSE`, update the linked library or use a build with the
+appropriate provider; updating the R package alone may not be sufficient.
+
+## Parameter sets
+
+| Algorithm | `pqcrypto` | `openssl` |
+|---|---|---|
+| ML-KEM-512 | `keygen_ml_kem(512)` | `mlkem_keygen("ML-KEM-512")` |
+| ML-KEM-768 | `keygen_ml_kem(768)` | `mlkem_keygen("ML-KEM-768")` |
+| ML-KEM-1024 | `keygen_ml_kem(1024)` | `mlkem_keygen("ML-KEM-1024")` |
+| ML-DSA-44 | `keygen_ml_dsa(2)` | `mldsa_keygen("ML-DSA-44")` |
+| ML-DSA-65 | `keygen_ml_dsa(3)` | `mldsa_keygen("ML-DSA-65")` |
+| ML-DSA-87 | `keygen_ml_dsa(5)` | `mldsa_keygen("ML-DSA-87")` |
+
+Both packages default to ML-KEM-768 and ML-DSA-65. In `pqcrypto`, the
+deprecated Kyber and Dilithium functions are aliases for the corresponding
+ML-KEM and ML-DSA functions.
+
+## Establish a shared secret with ML-KEM
+
+Bob generates a key pair and gives Alice the public key. Alice encapsulates a
+fresh shared secret and sends the encapsulation to Bob.
+
+```{r kem-pqcrypto}
+bob_pq <- pqcrypto::keygen_ml_kem(768)
+alice_pq <- pqcrypto::encapsulate_ml_kem(bob_pq$public)
+bob_secret_pq <- pqcrypto::decapsulate_ml_kem(
+  alice_pq$encapsulation, bob_pq$private
+)
+identical(alice_pq$shared_secret, bob_secret_pq)
+```
+
+With `openssl`, the private key object contains its public key. The result
+fields are named `secret` and `ciphertext`:
+
+```{r kem-openssl}
+bob_ssl <- openssl::mlkem_keygen("ML-KEM-768")
+alice_ssl <- openssl::kem_encapsulate(bob_ssl$pubkey)
+bob_secret_ssl <- openssl::kem_decapsulate(alice_ssl$ciphertext, bob_ssl)
+identical(alice_ssl$secret, bob_secret_ssl)
+```
+
+Send the encapsulation/ciphertext, never the shared secret. A damaged
+encapsulation or the wrong private key normally produces a different secret
+without an explicit decapsulation error. Use authenticated encryption to detect
+that the resulting key is wrong or the encrypted message has been changed.
+
+## Sign and verify with ML-DSA
+
+Alice signs an R object and Bob verifies it with her public key. `pqcrypto`
+serializes the object and returns a structured signature containing the
+serialized content, signed attributes and a timestamp. This example is not
+run during vignette building because signing may contact a timestamp server.
+
+```{r signature-pqcrypto, eval=FALSE}
+alice_pq <- pqcrypto::keygen_ml_dsa(3)
+message <- "Hi Bob! Shall we meet tonight?"
+signature_pq <- pqcrypto::sign_ml_dsa(alice_pq$private, message)
+pqcrypto::verify_ml_dsa(message, signature_pq, alice_pq$public)
+```
+
+`openssl` operates on bytes and returns a raw signature. For R objects, agree
+on a serialization format with the verifier and save or transmit the exact bytes
+that were signed. `hash = NULL` signs those bytes directly; the default is to
+hash first, so specify the same choice at verification.
+
+```{r signature-openssl}
+alice_ssl <- openssl::mldsa_keygen("ML-DSA-65")
+message <- "Hi Bob! Shall we meet tonight?"
+message_bytes <- serialize(message, NULL)
+signature_ssl <- openssl::signature_create(
+  message_bytes, hash = NULL, key = alice_ssl
+)
+openssl::signature_verify(
+  message_bytes, signature_ssl, hash = NULL, pubkey = alice_ssl$pubkey
+)
+```
+
+For invalid signatures, `pqcrypto::verify_ml_dsa()` can return `FALSE`, while
+`openssl::signature_verify()` raises an error. Handle both outcomes in calling
+code. The `pqcrypto` signing API also accepts a context; the `openssl` functions
+shown here do not expose that argument. Decide how to handle non-empty contexts
+before migrating.
+
+These are **different signed messages and formats**: `pqcrypto` signs a digest
+of its signed attributes, not the serialized object directly. A raw `openssl`
+signature is not a replacement for an existing `pqcrypto` signature object.
+Keep the original verification path and keys for historical signatures, or
+verify them before issuing new signatures under a documented new format.
+
+## Encrypt an envelope
+
+```{r envelope-pqcrypto}
+old_key <- pqcrypto::keygen_ml_kem(768)
+old_envelope <- pqcrypto::envelope_create(message, old_key$public)
+identical(pqcrypto::envelope_open(old_envelope, old_key$private), message)
+```
+
+```{r envelope-openssl}
+new_key <- openssl::mlkem_keygen("ML-KEM-768")
+envelope <- openssl::encrypt_envelope(serialize(message, NULL), new_key$pubkey)
+plaintext <- openssl::decrypt_envelope(
+  envelope$data, envelope$iv, envelope$session, key = new_key
+)
+identical(unserialize(plaintext), message)
+```
+
+`openssl` 3.0.0 defaults to AES-256-GCM and appends its authentication tag to
+`data`. Keep the `data`, `iv` and `session` fields together. Its envelope is a
+different format from `pqcrypto`'s; selecting `cipher = "cbc"` does not convert
+one format into the other. The `pqcrypto` envelope uses unauthenticated CBC,
+so decrypt existing envelopes only in a trusted migration environment, then
+create authenticated envelopes and verify their round trip. Authentication
+protects the new data from modification; it cannot establish that an old CBC
+envelope was authentic before migration. Only unserialize data from sources
+you trust.
+
+## Keys and stored files
+
+`pqcrypto::write_key()` / `open_key()` use package-specific key encodings;
+`openssl::write_pem()` / `read_key()` and `read_pubkey()` use OpenSSL key
+objects and formats. Similar PEM labels do not establish compatibility. Generate
+new keys and distribute the new public keys through an authenticated channel,
+unless you have independently validated an import procedure for your exact
+old files. Keep the old software, keys and backups available for historical
+data. Likewise, `write_signature()` and `write_envelope()` files are not direct
+inputs to the `openssl` functions shown above.
+
+```{r pem-openssl}
+# Use a securely supplied password in real applications.
+pem <- openssl::write_pem(new_key, password = "example-only-password")
+reloaded <- openssl::read_key(pem, password = "example-only-password")
+check <- openssl::kem_encapsulate(reloaded$pubkey)
+identical(check$secret, openssl::kem_decapsulate(check$ciphertext, reloaded))
+```
+
+Protect private keys and backups. Test the new workflow and its failure cases
+before retiring any old material; retain historical signatures where their
+verification remains important.

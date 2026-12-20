@@ -39,8 +39,22 @@ open_key <- function(file_name, password = NULL) {
       enc_key <- openssl::base64_decode(base64text)
       class(enc_key) <- "pqcrypto_der_encrypted_private_key"
 
-      enc_data <- as.key(enc_key)
-      raw_key <- openssl::aes_cbc_decrypt(enc_data, key_from_pass(as.character(password)))
+      enc_data <- as_key(enc_key)
+
+      len_data <- length(enc_data)
+      aes_data <- structure(c(enc_data[1:(len_data-16)]),
+                            iv = attr(enc_data, "aes_iv"),
+                            tag = enc_data[(len_data-15):len_data])
+
+      aes_key <- key_from_pass(as.character(password),
+                               attr(enc_data, "kdf_salt"),
+                               attr(enc_data, "kdf_size"),
+                               attr(enc_data, "kdf_iter"),
+                               attr(enc_data, "kdf_algo"))
+      raw_key <- openssl::aes_gcm_decrypt(aes_data,
+                                          aes_key$masterkey,
+                                          iv = attr(aes_data, "iv"),
+                                          tag = attr(aes_data, "tag"))
       class(raw_key) <- "pqcrypto_der_private_key"
 
     } else {
@@ -51,5 +65,5 @@ open_key <- function(file_name, password = NULL) {
               i="Make sure the `file_name` argument points to a file created by `write_key()`."))
   }
 
-  as.key(raw_key)
+  as_key(raw_key)
 }

@@ -84,9 +84,26 @@ test_that("Digital signatures verification fails with bad parameters", {
   key <- keygen_ml_kem()
   expect_error(verify_ml_dsa(important_message, signature, key$public)) # bad key algorithm
 
-  key <- keygen_sphincs()
+  key <- keygen_slh_dsa()
   expect_error(verify_ml_dsa(important_message, signature, key$public)) # bad key algorithm
 
   key <- keygen_ml_dsa()
   expect_error(verify_ml_dsa(important_message, signature, key$public)) # mismatching key
+})
+
+test_that("ML-DSA binds signatures to a context of up to 255 bytes", {
+  key <- keygen_ml_dsa(2)
+  message <- "Context-bound message"
+  context <- strrep("a", 255L)
+  signature <- sign_ml_dsa(key$private, message, context = context)
+
+  expect_true(verify_ml_dsa(message, signature, key$public, context = context))
+  expect_false(verify_ml_dsa(message, signature, key$public,
+                            context = paste0(strrep("a", 254L), "b")))
+  expect_false(verify_ml_dsa(message, signature, key$public))
+
+  oversized_context <- paste0(context, "a")
+  expect_error(sign_ml_dsa(key$private, message, context = oversized_context),
+               "Something went wrong with the signature generation", fixed = TRUE)
+  expect_false(verify_ml_dsa(message, signature, key$public, context = oversized_context))
 })

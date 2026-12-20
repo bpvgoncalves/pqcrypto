@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "randombytes.h"
+#include <R.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -13,10 +14,13 @@
 #define _GNU_SOURCE
 #include <unistd.h>
 #include <sys/syscall.h>
+#elif __NetBSD__
+#include <sys/random.h>
 #else
 #include <unistd.h>
 #endif
 #endif
+
 
 #ifdef _WIN32
 void randombytes(uint8_t *out, size_t outlen) {
@@ -24,19 +28,19 @@ void randombytes(uint8_t *out, size_t outlen) {
   size_t len;
 
   if(!CryptAcquireContext(&ctx, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT))
-    abort();
+    error("pqcrypto: system RNG failure (aborted)");
 
   while(outlen > 0) {
     len = (outlen > 1048576) ? 1048576 : outlen;
     if(!CryptGenRandom(ctx, len, (BYTE *)out))
-      abort();
+      error("pqcrypto: system RNG failure (aborted)");
 
     out += len;
     outlen -= len;
   }
 
   if(!CryptReleaseContext(ctx, 0))
-    abort();
+    error("pqcrypto: system RNG failure (aborted)");
 }
 #elif defined(__linux__) && defined(SYS_getrandom)
 void randombytes(uint8_t *out, size_t outlen) {
@@ -47,7 +51,22 @@ void randombytes(uint8_t *out, size_t outlen) {
     if(ret == -1 && errno == EINTR)
       continue;
     else if(ret == -1)
-      abort();
+      error("pqcrypto: system RNG failure (aborted)");
+
+    out += ret;
+    outlen -= ret;
+  }
+}
+#elif defined(__NetBSD__)
+void randombytes(uint8_t *out, size_t outlen) {
+  ssize_t ret;
+
+  while(outlen > 0) {
+    ret = getrandom(out, outlen, 0);
+    if(ret == -1 && errno == EINTR)
+      continue;
+    else if(ret == -1)
+      error("pqcrypto: system RNG failure (aborted)");
 
     out += ret;
     outlen -= ret;
@@ -63,7 +82,7 @@ void randombytes(uint8_t *out, size_t outlen) {
     if(fd == -1 && errno == EINTR)
       continue;
     else if(fd == -1)
-      abort();
+      error("pqcrypto: system RNG failure (aborted)");
   }
 
   while(outlen > 0) {
@@ -71,7 +90,7 @@ void randombytes(uint8_t *out, size_t outlen) {
     if(ret == -1 && errno == EINTR)
       continue;
     else if(ret == -1)
-      abort();
+      error("pqcrypto: system RNG failure (aborted)");
 
     out += ret;
     outlen -= ret;
