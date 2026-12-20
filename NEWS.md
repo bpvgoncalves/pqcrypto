@@ -1,4 +1,14 @@
-# pqcrypto (development version)
+# pqcrypto 0.4.0
+
+##### Fix
+ - Avoid errors when unsigned attributes not present in the signature.
+
+##### Internals
+ - Synchronize code with pq-crystals repos.
+ - Change identifiers to match official OIDs for some algorithms.
+ - Change key encryption scheme.
+ - Change timestamp server.
+ - Use proper key derivation form password.
 
 # pqcrypto 0.3.0
 
