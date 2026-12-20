@@ -13,6 +13,7 @@ as_key.pqcrypto_der_encrypted_private_key <- function(object, ...) {
 
   attr(ciphertext, "aes_iv") <- c(struct[[1]][[2]][[2]][[2]][[1]])
   attr(ciphertext, "aes_algo") <- as.character(PKI::as.oid(struct[[1]][[2]][[2]][[1]]))
+  attr(ciphertext, "aes_icv_len") <- BIGNUM_to_int(struct[[1]][[2]][[2]][[2]][[2]])
   attr(ciphertext, "kdf_salt") <- c(struct[[1]][[2]][[1]][[2]][[1]])
   attr(ciphertext, "kdf_size") <- BIGNUM_to_int(struct[[1]][[2]][[1]][[2]][[3]])
   attr(ciphertext, "kdf_iter") <- BIGNUM_to_int(struct[[1]][[2]][[1]][[2]][[2]])
