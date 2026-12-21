@@ -22,9 +22,9 @@ pq_msg <- function(m) {
 }
 
 key_from_pass <- function(x,
-                          s = openssl::rand_bytes(16),
-                          len = 32,
-                          iter = 100000,
+                          s = openssl::rand_bytes(16L),
+                          len = 32L,
+                          iter = 100000L,
                           algo = "HMAC_SHA512" ) {
 
   rkdf::rkdf_kdf_pbkdf2(x, s, len, iter, algo)
@@ -204,5 +204,5 @@ BIGNUM_to_int <- function(x) {
 
   x <- as.integer(x)
   if (length(x) < 4) x <- c(rep(0, 4 - length(x)), x)
-  sum(x * c(256^3, 256^2, 256, 1))
+  as.integer(sum(x * c(256^3, 256^2, 256, 1)))
 }
