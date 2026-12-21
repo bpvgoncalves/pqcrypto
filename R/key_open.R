@@ -42,19 +42,37 @@ open_key <- function(file_name, password = NULL) {
       enc_data <- as_key(enc_key)
 
       len_data <- length(enc_data)
-      aes_data <- structure(c(enc_data[1:(len_data-16)]),
-                            iv = attr(enc_data, "aes_iv"),
-                            tag = enc_data[(len_data-15):len_data])
+      icv_len <- attr(enc_data, "aes_icv_len")
+      if (length(icv_len) != 1L || is.na(icv_len) ||
+          icv_len < 12L || icv_len > 16L || len_data <= icv_len) {
+        pq_stop(c(x = "Invalid AES-GCM encrypted private key data."))
+      }
+      aes_data <- function(tag_len) {
+        structure(c(enc_data[seq_len(len_data - tag_len)]),
+                  iv = attr(enc_data, "aes_iv"),
+                  tag = enc_data[(len_data - tag_len + 1L):len_data])
+      }
 
       aes_key <- key_from_pass(as.character(password),
                                attr(enc_data, "kdf_salt"),
                                attr(enc_data, "kdf_size"),
                                attr(enc_data, "kdf_iter"),
                                attr(enc_data, "kdf_algo"))
-      raw_key <- openssl::aes_gcm_decrypt(aes_data,
-                                          aes_key$masterkey,
-                                          iv = attr(aes_data, "iv"),
-                                          tag = attr(aes_data, "tag"))
+      decrypt <- function(data) {
+        openssl::aes_gcm_decrypt(data,
+                                 aes_key$masterkey,
+                                 iv = attr(data, "iv"),
+                                 tag = attr(data, "tag"))
+      }
+      raw_key <- tryCatch(decrypt(aes_data(icv_len)), error = identity)
+
+      # Older pqcrypto files incorrectly recorded the 12-byte nonce length
+      # as aes-ICVlen, while retaining the 16-byte OpenSSL authentication tag.
+      if (inherits(raw_key, "error") && icv_len == 12L && len_data > 16L) {
+        raw_key <- decrypt(aes_data(16L))
+      } else if (inherits(raw_key, "error")) {
+        stop(raw_key)
+      }
       class(raw_key) <- "pqcrypto_der_private_key"
 
     } else {

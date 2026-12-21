@@ -142,10 +142,10 @@ as.der.pqcrypto_encrypted_private_key <- function(object, ...) {
   #     aes-ICVlen       INTEGER (12 | 13 | 14 | 15 | 16) DEFAULT 12 }
   pbes2_encs <- PKI::ASN1.encode(PKI::as.oid(attr(object, "aes_algo")))
 
-  iv_len <- as.integer(length(attr(object, "aes_iv")))
+  icv_len <- as.integer(attr(object, "aes_icv_len"))
   pbes2_encs_iv <- PKI::ASN1.encode(PKI::ASN1.item(attr(object, "aes_iv"), 4L))
-  pbes2_encs_ivlen <- PKI::ASN1.encode(PKI::ASN1.item(iv_len, 2L))
-  pbes2_encs_params <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_encs_iv, pbes2_encs_ivlen), 48L))
+  pbes2_encs_icvlen <- PKI::ASN1.encode(PKI::ASN1.item(icv_len, 2L))
+  pbes2_encs_params <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_encs_iv, pbes2_encs_icvlen), 48L))
 
   encryptionScheme <- PKI::ASN1.encode(PKI::ASN1.item(c(pbes2_encs, pbes2_encs_params), 48L))
 

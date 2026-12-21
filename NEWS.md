@@ -1,3 +1,8 @@
+# pqcrypto 0.4.1
+
+##### Internals
+ - (BREAKING) Change default pbkdf2 iterations to 100,000.
+
 # pqcrypto 0.4.0
 
 ##### Fix
@@ -8,7 +13,7 @@
  - Change identifiers to match official OIDs for some algorithms.
  - Change key encryption scheme.
  - Change timestamp server.
- - Use proper key derivation form password.
+ - (BREAKING) Use proper key derivation form password.
 
 # pqcrypto 0.3.0
 
