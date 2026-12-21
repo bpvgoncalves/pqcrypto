@@ -24,7 +24,7 @@ pq_msg <- function(m) {
 key_from_pass <- function(x,
                           s = openssl::rand_bytes(16),
                           len = 32,
-                          iter = 50000,
+                          iter = 100000,
                           algo = "HMAC_SHA512" ) {
 
   rkdf::rkdf_kdf_pbkdf2(x, s, len, iter, algo)
