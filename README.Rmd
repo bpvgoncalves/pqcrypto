@@ -16,10 +16,18 @@ knitr::opts_chunk$set(
 # pqcrypto
 
 <!-- badges: start -->
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![Lifecycle: superseded](man/figures/lifecycle-superseded.svg)](https://lifecycle.r-lib.org/articles/stages.html#superseded)
 [![R-CMD-check](https://github.com/bpvgoncalves/pqcrypto/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/bpvgoncalves/pqcrypto/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/bpvgoncalves/pqcrypto/graph/badge.svg)](https://app.codecov.io/gh/bpvgoncalves/pqcrypto)
+[![Codecov test coverage](https://codecov.io/gh/bpvgoncalves/pqcrypto/branch/main/graph/badge.svg)](https://app.codecov.io/gh/bpvgoncalves/pqcrypto?branch=main)
 <!-- badges: end -->
+
+> **Superseded for production use.** For new work, use the actively maintained
+> [`openssl`](https://cran.r-project.org/package=openssl) R package, which is
+> the robust choice for current cryptographic functionality. This repository
+> remains available as an experimental learning project, and development may
+> continue on the `develop` branch. The
+> [migration vignette](vignettes/migrating-to-openssl.Rmd) compares both
+> packages side by side and can help migrate any existing `pqcrypto` use.
 
 The `pqcrypto` package makes available to R users some of the latest developments in post-quantum cryptography, covering:
 
